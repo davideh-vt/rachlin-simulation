@@ -12,8 +12,8 @@ source("hyperboloid-unconstrained-analysis.R")
 
 # Set defaults for command line arguments
 seed <- 10000
-EFT_ln_k <- -5.86
-EFT_s <- 0.83
+incV1 <- 0
+incV2 <- 0
 
 args <- commandArgs(TRUE)
 if(length(args) > 0){
@@ -22,10 +22,21 @@ if(length(args) > 0){
   }
 }
 set.seed(seed)  # set seed, possibly based on command line argument
+# incV1 and incV2 may also be set by the command line
 
-sim_results <- data.frame(matrix(nrow = 1000, ncol = 58))
+
+# get remedi covariance eigenvectors
+re_var_mat <- matrix(c(9.604077, -1.1484446, -1.1484446, 0.2002995), nrow = 2, ncol = 2)
+eigen_decomp <- eigen(re_var_mat)
+
+# get the EFT hyperparameters from V1 and V2
+EFT_param_offset <- eigen_decomp$vectors %*% c(incV1, incV2)
+EFT_ln_k <- -5.86 + EFT_param_offset[1]
+EFT_s <- 0.83 + EFT_param_offset[2]
+
+sim_results <- data.frame(matrix(nrow = 1000, ncol = 60))
 # need to add columns for true parameters
-names(sim_results) <- c("EFT_ln_k", "EFT_s", "NCC_ln_k", "NCC_s", "sigma_sq", "Sigma_11", "Sigma_12", "Sigma_22", "n_EFT", "n_NCC",
+names(sim_results) <- c("EFT_ln_k", "EFT_s", "NCC_ln_k", "NCC_s", "EFT_V1", "EFT_V2", "sigma_sq", "Sigma_11", "Sigma_12", "Sigma_22", "n_EFT", "n_NCC",
                         "EFT_est_ln_k", "EFT_est_s", "NCC_est_ln_k", "NCC_est_s", "est_sigma_sq", "est_Sigma_11", "est_Sigma_12", "est_Sigma_22",
                         "est_con_sigma_sq", "est_con_g",
                         "red_est_ln_k", "red_est_s", "red_est_sigma_sq", "red_est_Sigma_11", "red_est_Sigma_12", "red_est_Sigma_22",
@@ -41,14 +52,16 @@ names(sim_results) <- c("EFT_ln_k", "EFT_s", "NCC_ln_k", "NCC_s", "sigma_sq", "S
 # Fill sim_results with parameters
 sim_results$EFT_ln_k <- EFT_ln_k
 sim_results$EFT_s <- EFT_s
+sim_results$EFT_V1 <- incV1
+sim_results$EFT_V2 <- incV2
 sim_results$NCC_ln_k <- -5.86
 sim_results$NCC_s <- 0.83
 sim_results$sigma_sq <- 1.359326
 sim_results$Sigma_11 <- 9.604077
 sim_results$Sigma_12 <- -1.1484446
 sim_results$Sigma_22 <- 0.2002995
-sim_results$n_EFT <- 35
-sim_results$n_NCC <- 35
+sim_results$n_EFT <- 140
+sim_results$n_NCC <- 140
 
 lmeControl(msMaxIter = 500)
 time_points <- c(30, 90, 180, 365, 1095, 1825, 3650)
